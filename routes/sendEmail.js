@@ -9,13 +9,14 @@ const ensureAuthenticatedAPI = require('../config/ensureAuthenticatedAPI');
 router.post("/", ensureAuthenticatedAPI,async(req,res)=>{
 
     //get post variables
-    //var message = req.body.message;
+    var bodyHTML = req.body.message;
+    var recipient = req.body.recipient;
 
     sendmail({
         from: '***REMOVED***@kean.edu',
-        to: '***REMOVED***@kean.edu',
-        subject: 'test sendmail',
-        html: 'Body of email',
+        to: recipient,
+        subject: 'Itinerary Generator: Your Unique Code',
+        html: bodyHTML,
     }, function(err, reply) {
         console.log(err && err.stack);
         console.dir(reply)
