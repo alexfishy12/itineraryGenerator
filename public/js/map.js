@@ -185,7 +185,9 @@ function addRadius(miles)
     }
 }
 
-function getLocations(){
+function getLocationsv2(category, type) {
+    console.log("Get locations v2: types =\n" );
+    console.log(JSON.stringify([{type: type, category: category}]));
 
     var lat = inputLocation.lat;
     var lon = inputLocation.lon;
@@ -195,10 +197,10 @@ function getLocations(){
         window.alert("Search for a location before showing filtered results.");
     // }else if(radius == ""){
     //     window.alert("Please enter a radius before showing filtered results.");
-    }else if(types == []){
+    }else if(type == []){
         window.alert("Please choose a filter before continuing.");
     }else{
-        console.log(types);
+        console.log(type);
         $.ajax({
             url: "/location",
             method: "POST",
@@ -206,14 +208,14 @@ function getLocations(){
                 lat: inputLocation.lat,
                 lon: inputLocation.lon,
                 //radius: inputRadius,
-                types: JSON.stringify(types)
+                types: JSON.stringify([{type: type, category: category}])
             },
             success: (res)=>{
                 var locationRes = res.mapParr;
                 clearBusinessMarkers();
                 var resultDiv = document.getElementById('results_div');
                 var resultHTML = `
-                <ul class="list-group" style="width: 100%;">
+                <ul class="list-group" style="width: 100%; height: 100%">
                     <li class="list-group-item list-group-item-dark">Results</li>
                 `;
                 for(var i in locationRes){
@@ -235,7 +237,7 @@ function getLocations(){
                                 `
                                 <h5>${locationRes[i].name}</h5>
                                 ${locationRes[i].vicinity}
-                                <br><button class="btn btn-primary btn-sm" onclick="addToItinerary('${locationRes[i].place_id}')">Add to Itinerary</button>
+                                <br><button class="btn btn-primary btn-sm" onclick="itinerary.addLocation('${locationRes[i].place_id}')">Add to Itinerary</button>
                                 `
                             );
                             infoWindow.open(map, marker);
@@ -255,7 +257,7 @@ function getLocations(){
                             Rating: ${locationRes[i].user_rating} stars
                         </div>
                         <div class="button">
-                            <button class="btn btn-primary btn-sm" onclick="addToItinerary('${locationRes[i].place_id}')">Add to Itinerary</button>
+                            <button class="btn btn-primary btn-sm" onclick="itinerary.addLocation('${locationRes[i].place_id}')">Add to Itinerary</button>
                         </div>`
                 }
                 resultHTML += '</li></ul>';
@@ -294,46 +296,6 @@ function getIcon(c){
 
 }
 
-
-//download csv file
-var csvarr = new Array();
-
-function download(){
-    
-    //get elements 
-    var name = document.getElementsByClassName("name");
-    var address = document.getElementsByClassName("address");
-
-    if(name.length <= 0){
-        window.alert("There is no result");
-    }else{
-        for(i=0; i<name.length; i++)
-        {
-            var nameval = (name[i].innerHTML).replace(/\s/g, "");
-            var addval = (address[i].innerHTML).replace(/\s/g, "");
-
-            nameval = nameval.replaceAll(",", "   ");
-            addval = addval.replaceAll(",", "    ");
-
-            csvarr.push(new Array(nameval,addval));
-        }
-
-        //format in csv file
-        var csv = 'Name,Addresscity\n';
-        csvarr.forEach(function(row) {
-                csv += row.join(',');
-                csv += "\n";
-        });
-    
-        console.log(csv);
-        var hiddenElement = document.createElement('a');
-        hiddenElement.href = 'data:text/csv;charset=utf-8,' + encodeURI(csv);
-        hiddenElement.target = '_blank';
-        hiddenElement.download = 'REALestate_Result.csv';
-        hiddenElement.click();
-    }
-}
-
 function existInArray(type){
 
     for(var i in types){
@@ -358,7 +320,7 @@ function removeFromArray(type){
 
 }
 
-function updateDirections(itinerary)
+function updateDirections()
 {
     console.log("Updating directions...");
     initMap();
@@ -417,9 +379,9 @@ function updateDirections(itinerary)
         const waypts = google.maps.DirectionsWaypoint = [];
         
       
-        for (let i = 1; i < itinerary.length-1; i++) {
+        for (let i = 0; i < itinerary.locations.length; i++) {
             waypts.push({
-              location: itinerary[i].formatted_address,
+              location: itinerary.locations[i].formatted_address,
               stopover: true,
             });
           
@@ -427,8 +389,8 @@ function updateDirections(itinerary)
       
         directionsService
           .route({
-            origin: getOrigin(),
-            destination: getDest(),
+            origin: itinerary.getOrigin().formatted_address,
+            destination: itinerary.getDestination().formatted_address,
             waypoints: waypts,
             optimizeWaypoints: false,
             travelMode: google.maps.TravelMode.WALKING,
@@ -441,99 +403,28 @@ function updateDirections(itinerary)
       }
 }
 
-function testDistanceMatrix()
-{
-    var origin1 = new google.maps.LatLng(55.930385, -3.118425);
-    var origin2 = 'Greenwich, England';
-    var destinationA = 'Stockholm, Sweden';
-    var destinationB = new google.maps.LatLng(50.087692, 14.421150);
-
-    var service = new google.maps.DistanceMatrixService();
-    service.getDistanceMatrix(
-    {
-        origins: [origin1, origin2],
-        destinations: [destinationA, destinationB],
-        travelMode: 'WALKING'
-    }, callback);
-
-    function callback(response, status) {
-        if (status == 'OK') {
-            var origins = response.originAddresses;
-            var destinations = response.destinationAddresses;
-        
-            for (var i = 0; i < origins.length; i++) {
-                var results = response.rows[i].elements;
-                for (var j = 0; j < results.length; j++) {
-                    var element = results[j];
-                    var distance = element.distance.text;
-                    var duration = element.duration.text;
-                    var from = origins[i];
-                    var to = destinations[j];
-                    console.log(element);
-                }
-            }
-        }
-    }
-}
-
-function calculateTripSteps(itinerary)
-{
-    var trip_steps = new Array();
-    var origins = new Array();
-    var destinations = new Array();
-
-    itinerary.forEach((location) =>
-    {
-        origins.push(location.formatted_address);
-        destinations.push(location.formatted_address);
-    })
-
-    var service = new google.maps.DistanceMatrixService();
-    
-    service.getDistanceMatrix(
-    {
-        origins: origins,
-        destinations: destinations,
-        travelMode: 'WALKING'
-    }, callback);
-
-    function callback(response, status) {
-        if (status == 'OK') {
-            var origins = response.originAddresses;
-            var destinations = response.destinationAddresses;
-        
-            for (var i = 0; i < origins.length; i++) {
-                var results = response.rows[i].elements;
-                for (var j = 0; j < results.length; j++) {
-                    var element = results[j];
-                    var distance = element.distance.text;
-                    var duration = element.duration.text;
-                    var from = origins[i];
-                    var to = destinations[j];
-                    console.log(element);
-                }
-            }
-            console.log(response);
-
-            //turn response matrix into usable trip steps
-            for(var i=0; i < itinerary.length-1; i++)
-            {
-                var trip_step = {
-                    origin: itinerary[i].formatted_address, 
-                    destination: itinerary[i+1].formatted_address,
-                    distance: response.rows[i].elements[i+1].distance,
-                    duration: response.rows[i].elements[i+1].duration
-                }
-
-                trip_steps.push(trip_step);
-                setTravelTimeandDistance(trip_steps);
-                calculateTripTime();
-            }
-        }
-    }
-
-}
 
 //function that switches map to directions
 
 //function that switches map to markers view
+
+
+    
+
+
+
+/*
+    HOW THE MAP SHOULD BEHAVE:
+
+    On page load, origin and destination should be displayed as two markers on the map,
+    and the radius for the search filter should be set around the origin point. The search box
+    should also be set to the origin address.
+
+    When a user selects a location using the searchbox autocomplete or sidebar filters, the map will focus on 
+    that location, and an info window will pop up with "add to itinerary button". Origin and destination markers 
+    should remain. If the user adds that location to the itinerary, it should now remain on the map unless removed 
+    from the itinerary. The next search will be set inside the radius of the most recently added location.
+
+    If possible
+
+*/
