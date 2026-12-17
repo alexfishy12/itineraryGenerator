@@ -136,10 +136,9 @@ Alexander J. Fisher
 - **LinkedIn**: www.linkedin.com/in/alexjfisher
 
 Abiodun Obafemi 
-- **Email**: ***REMOVED***@kean.edu
 
 ## Acknowledgments
 
-We would like to thank Jean Chu, Ph.D. (***REMOVED***@kean.edu) for advising us during our research and development of this project in the summer of 2022.
+We would like to thank Jean Chu, Ph.D. for advising us during our research and development of this project in the summer of 2022.
 
 ---
